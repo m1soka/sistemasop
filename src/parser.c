@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <limits.h>
 #include "dag.h"
 
 /* ---------- utilidades ---------- */
@@ -132,15 +133,24 @@ node_t *cargar_plan(const char *ruta_archivo, int *cantidad_nodos) {
     int r;
 
     /* Pasada 1: contar lineas validas */
-    int n = 0, nro = 0;
+    int n = 0;
+    size_t nro = 0;
     while (getline(&linea, &cap_linea, f) != -1) {
         nro++;
         r = dividir_linea(linea, &id, &nombre, &tiempo, &deps);
-        if (r == 1) n++;
-        else if (r < 0)
-            fprintf(stderr, "Aviso: linea %d malformada, se ignora.\n", nro);
+        if (r == 1) {
+            if (n == INT_MAX) {
+                fprintf(stderr, "Error: demasiadas tareas en el plan.\n");
+                free(linea);
+                fclose(f);
+                return NULL;
+            }
+            n++;
+        } else if (r < 0) {
+            fprintf(stderr, "Aviso: linea %zu malformada, se ignora.\n", nro);
+        }
     }
-    if (n == 0) { free(linea); fclose(f); return NULL; }
+    if (n <= 0) { free(linea); fclose(f); return NULL; }
 
     node_t *g = calloc(n, sizeof(node_t));
     tabla_t tabla = {0};
@@ -184,12 +194,13 @@ node_t *cargar_plan(const char *ruta_archivo, int *cantidad_nodos) {
             if (j < 0) {
                 fprintf(stderr, "Aviso: '%s' depende de '%s', que no existe.\n",
                         g[i].id, tok);
+                /* Bloquear esta rama sin inventar aristas para el análisis de ciclos. */
+                g[i].missing_dependency = true;
                 continue;
             }
-            if (j == i) {
-                fprintf(stderr, "Aviso: '%s' depende de si misma, se ignora.\n", g[i].id);
-                continue;
-            }
+            /* Se procesa un destino por vez y se inserta al inicio de la lista.
+             * Si ya existe j -> i, sigue en la cabeza. Kahn detectará también i -> i. */
+            if (g[j].next_tasks && g[j].next_tasks->task == &g[i]) continue;
             dep_t *nueva = malloc(sizeof(dep_t));
             if (!nueva) {
                 fprintf(stderr, "Error: sin memoria.\n");
