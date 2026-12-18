@@ -1,0 +1,17 @@
+name: Planificador de procesos
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas de integración
+        run: make test
+      - name: Repetir con AddressSanitizer y UndefinedBehaviorSanitizer
+        env:
+          UBSAN_OPTIONS: halt_on_error=1
+        run: make -B test CFLAGS="-std=c17 -Wall -Wextra -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie"

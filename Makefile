@@ -12,7 +12,10 @@ planificador: $(OBJ)
 src/%.o: src/%.c src/dag.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
+test: planificador
+	python3 tests/test_planificador.py
+
 clean:
 	rm -f $(OBJ) planificador
 
-.PHONY: all clean
+.PHONY: all clean test

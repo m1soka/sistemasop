@@ -6,6 +6,7 @@
 #include <string.h>
 #include <signal.h>
 #include <errno.h>
+#include <limits.h>
 #include <time.h>
 #include "dag.h"
 
@@ -14,6 +15,16 @@
 
 static volatile sig_atomic_t seremi_detectada = 0;
 static int prob_fallo = 0;   /* % de fallo interno; se cambia con PROB_FALLO=N */
+
+static int leer_entero(const char *texto, int minimo, int maximo, int *valor) {
+    if (*texto < '0' || *texto > '9') return 0;
+    errno = 0;
+    char *fin;
+    long numero = strtol(texto, &fin, 10);
+    if (errno == ERANGE || *fin || numero < minimo || numero > maximo) return 0;
+    *valor = (int)numero;
+    return 1;
+}
 
 static void manejador_seremi(int sig) {
     (void)sig;
@@ -48,7 +59,8 @@ void iniciar_planificador(node_t *g, int n, int K) {
         int lanzo = 0;
 
         for (int i = 0; i < n && activos < K; i++) {
-            if (g[i].unresolved_dependencies != 0 || g[i].process_id != 0) continue;
+            if (g[i].missing_dependency || g[i].unresolved_dependencies != 0 ||
+                g[i].process_id != 0) continue;
 
             int p[2], q[2];
             if (pipe(p) == -1) { perror("pipe"); break; }
@@ -111,7 +123,7 @@ void iniciar_planificador(node_t *g, int n, int K) {
         }
 
         if (!lanzo && activos == 0) {
-            printf("[!] Flujo detenido. Las tareas restantes fueron abortadas por fallo en su dependencia.\n");
+            printf("[!] Flujo detenido. No quedan tareas listas para ejecutar.\n");
             break;
         }
 
@@ -171,11 +183,17 @@ void iniciar_planificador(node_t *g, int n, int K) {
 
 int main(int argc, char *argv[]) {
     if (argc != 3) { printf("Uso: %s <archivo.txt> <K>\n", argv[0]); return 1; }
-    int K = atoi(argv[2]);
-    if (K < 1) { printf("K debe ser >= 1\n"); return 1; }
+    int K;
+    if (!leer_entero(argv[2], 1, INT_MAX, &K)) {
+        fprintf(stderr, "K debe ser un entero entre 1 y %d.\n", INT_MAX);
+        return 1;
+    }
 
     const char *pf = getenv("PROB_FALLO");
-    if (pf) prob_fallo = atoi(pf);
+    if (pf && !leer_entero(pf, 0, 100, &prob_fallo)) {
+        fprintf(stderr, "PROB_FALLO debe ser un entero entre 0 y 100.\n");
+        return 1;
+    }
 
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
