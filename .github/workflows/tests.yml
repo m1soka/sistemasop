@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pruebas de integración
         run: make test
       - name: Repetir con AddressSanitizer y UndefinedBehaviorSanitizer
