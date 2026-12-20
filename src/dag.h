@@ -2,6 +2,7 @@
 #define DAG_H
 
 #include <sys/types.h>
+#include <stdbool.h>
 
 typedef struct Dependency {
     struct Node *task;
@@ -13,7 +14,8 @@ typedef struct Node {
     char name[64];
     int duration_ms;
     int unresolved_dependencies;
-    dep_t *next_tasks;           
+    bool missing_dependency;
+    dep_t *next_tasks;
     pid_t process_id;
 } node_t;
 
