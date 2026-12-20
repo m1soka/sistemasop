@@ -128,3 +128,9 @@ manual con Ctrl+C se pueden ejecutar aparte. Los tiempos dependen de la máquina
 Para diseñar las pruebas se utilizó asistencia de IA. Por ejemplo, se reprodujo
 que el programa aceptaba `K=2x` y que un mismo ID repetido producía insumos
 duplicados. La suite comprueba ahora ambos casos mediante la salida del ejecutable.
+
+## Qué aprendí
+
+Aprendí a distinguir entre una tarea que todavía espera a su predecesora y una que nunca podrá ejecutarse. Una dependencia ausente debe bloquear a sus descendientes, pero dejar avanzar a las ramas independientes. Las pruebas también verifican que el límite de procesos se respete durante la ejecución.
+
+El código propio se distribuye con [licencia MIT](LICENSE).
